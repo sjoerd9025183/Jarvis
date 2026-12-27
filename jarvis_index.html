@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06101f">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{color-scheme:dark;--cyan:#68eaff;--muted:#91a9c5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#12345a 0%,#071426 48%,#030711 100%);color:#eaf8ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(100%,680px);margin:auto;padding:26px 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+header{text-align:center;padding:10px 0}.kicker{font-size:10px;letter-spacing:.28em;color:var(--cyan)}
+h1{font-size:30px;font-weight:500;letter-spacing:.22em;margin:9px 0 5px;text-shadow:0 0 18px #168dff}.sub{font-size:11px;color:var(--muted);letter-spacing:.13em}
+.core{width:128px;height:128px;border-radius:50%;margin:12px auto 4px;display:grid;place-items:center;border:1px solid #62eaff99;box-shadow:0 0 24px #168dff66,inset 0 0 22px #168dff44;position:relative}
+.core:after{content:"";position:absolute;inset:10px;border:2px dashed #62eaff88;border-radius:50%;animation:spin 24s linear infinite}
+.orb{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#d5ffff,#168dff 24%,#064276 62%,#06152c);box-shadow:0 0 30px #168dff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{text-align:center;color:var(--cyan);font-size:11px;letter-spacing:.16em;min-height:16px}
+.panel{border:1px solid #2475a866;background:#061326cc;border-radius:14px;padding:14px;box-shadow:0 0 24px #0066aa18}
+.small{font-size:11px;color:var(--muted);letter-spacing:.12em;margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:center}
+button{border:1px solid #4bdcfb88;border-radius:10px;background:linear-gradient(180deg,#12375a,#081b31);color:#eafaff;padding:13px 14px;font-size:14px;font-weight:600}
+button.primary{background:linear-gradient(180deg,#0879b8,#06416f)}button:disabled{opacity:.45}
+#load{width:100%}#progress{color:var(--muted);font-size:12px;line-height:1.4;margin-top:9px;min-height:16px}
+#chat{display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:42vh;overflow:auto}
+.msg{padding:10px 12px;border-radius:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.user{align-self:flex-end;background:#10436a;max-width:90%}.assistant{align-self:flex-start;background:#102238;border:1px solid #2475a844;max-width:95%}
+input{flex:1;min-width:0;background:#020b18;border:1px solid #2475a866;border-radius:10px;padding:13px;color:white;font-size:16px}
+.note{font-size:11px;line-height:1.5;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="kicker">STARK INDUSTRIES // PERSONAL SYSTEM</div><h1>J.A.R.V.I.S.</h1>
+ <div class="sub">PERSONAL AI ASSISTANT</div><div class="core"><div class="orb"></div></div>
+ <div class="status" id="status">SYSTEM STANDBY</div>
+</header>
+<section class="panel">
+ <div class="small">LOCAL AI CORE</div><button class="primary" id="load">LOAD JARVIS AI</button>
+ <div id="progress">Model: Qwen2 0.5B Instruct · Runs in your browser</div>
+</section>
+<section class="panel">
+ <div class="small">COMMUNICATIONS</div>
+ <div id="chat" aria-live="polite"><div class="msg assistant">Good day, Sir. I am JARVIS. Load my local AI core to begin.</div></div>
+ <div class="row"><input id="prompt" placeholder="Ask JARVIS something…" autocomplete="off" disabled><button id="send" disabled>Send</button></div>
+</section>
+<div class="note">The first model download is large and may take several minutes. Keep this page open, use Wi-Fi, and do not lock your iPhone during loading. This prototype does not yet have live internet tools, voice input, or iPhone controls.</div>
+</main>
+<script type="module">
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+const MODEL = "Qwen2-0.5B-Instruct-q4f16_1-MLC";
+const SYSTEM = `You are JARVIS, a personal AI assistant. Speak in British English unless Sir asks for another language. Address the user as Sir occasionally, not in every sentence. Be calm, capable, concise and professional. Your name is JARVIS. Do not claim to control devices, browse the internet, or know live information unless a connected tool actually provides it. If you do not know something, say so honestly.`;
+const loadButton=document.getElementById("load"),sendButton=document.getElementById("send"),promptInput=document.getElementById("prompt"),progress=document.getElementById("progress"),status=document.getElementById("status"),chat=document.getElementById("chat");
+let engine=null,messages=[{role:"system",content:SYSTEM}];
+function addMessage(role,text){const item=document.createElement("div");item.className="msg "+(role==="user"?"user":"assistant");item.textContent=text;chat.appendChild(item);chat.scrollTop=chat.scrollHeight;return item;}
+loadButton.addEventListener("click",async()=>{if(engine)return;loadButton.disabled=true;status.textContent="INITIALISING";try{engine=await CreateMLCEngine(MODEL,{initProgressCallback:r=>{progress.textContent=r.text||"Loading model…";status.textContent="LOADING AI CORE";}});progress.textContent="AI core ready. Messages are processed on this device.";status.textContent="JARVIS ONLINE";addMessage("assistant","AI core online, Sir. How may I assist you?");promptInput.disabled=false;sendButton.disabled=false;loadButton.textContent="AI CORE LOADED";}catch(e){console.error(e);status.textContent="INITIALISATION FAILED";progress.textContent="Could not load model: "+(e?.message||String(e));loadButton.disabled=false;}});
+async function sendMessage(){const text=promptInput.value.trim();if(!text||!engine)return;promptInput.value="";addMessage("user",text);const answer=addMessage("assistant","");messages.push({role:"user",content:text});sendButton.disabled=true;promptInput.disabled=true;status.textContent="THINKING";try{const result=await engine.chat.completions.create({messages,temperature:.7,max_tokens:180});const content=result.choices?.[0]?.message?.content||"I could not generate a response.";answer.textContent=content;messages.push({role:"assistant",content});if(messages.length>13)messages=[messages[0],...messages.slice(-12)];status.textContent="JARVIS ONLINE";}catch(e){answer.textContent="I encountered an error while generating a response.";status.textContent="READY";console.error(e);}finally{sendButton.disabled=false;promptInput.disabled=false;promptInput.focus();}}
+sendButton.addEventListener("click",sendMessage);promptInput.addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
+</script>
+</body></html>
